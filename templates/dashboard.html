@@ -1,0 +1,82 @@
+{% extends 'base.html' %}
+
+{% block title %}Dashboard - Expense Tracker{% endblock %}
+
+{% block content %}
+<div class="dashboard-header">
+    <h2>Financial Overview</h2>
+    <button class="btn-secondary" onclick="exportToPDF()"><i class="fas fa-file-pdf"></i> Export PDF</button>
+</div>
+
+<div class="summary-cards" id="export-content">
+    <div class="card glass-effect income-card">
+        <div class="card-icon"><i class="fas fa-arrow-up"></i></div>
+        <div class="card-content">
+            <h3>Total Income</h3>
+            <p class="amount positive">${{ "%.2f"|format(total_income) }}</p>
+        </div>
+    </div>
+    
+    <div class="card glass-effect expense-card">
+        <div class="card-icon"><i class="fas fa-arrow-down"></i></div>
+        <div class="card-content">
+            <h3>Total Expenses</h3>
+            <p class="amount negative">${{ "%.2f"|format(total_expense) }}</p>
+        </div>
+    </div>
+    
+    <div class="card glass-effect balance-card">
+        <div class="card-icon"><i class="fas fa-wallet"></i></div>
+        <div class="card-content">
+            <h3>Remaining Balance</h3>
+            <p class="amount {% if balance >= 0 %}positive{% else %}negative{% endif %}">${{ "%.2f"|format(balance) }}</p>
+        </div>
+    </div>
+</div>
+
+<div class="dashboard-grid">
+    <div class="chart-container glass-effect">
+        <h3>Expenses by Category</h3>
+        {% if categories_totals %}
+            <div class="canvas-wrapper">
+                <canvas id="categoryChart"></canvas>
+            </div>
+            <!-- Pass data to JS safely -->
+            <script>
+                window.chartData = {
+                    labels: {{ categories_totals.keys() | list | tojson }},
+                    data: {{ categories_totals.values() | list | tojson }}
+                };
+            </script>
+        {% else %}
+            <p class="no-data">No expense data available.</p>
+        {% endif %}
+    </div>
+    
+    <div class="recent-transactions glass-effect">
+        <h3>Recent Transactions</h3>
+        {% if recent_transactions %}
+            <ul class="transaction-list">
+                {% for tx in recent_transactions %}
+                <li class="transaction-item">
+                    <div class="tx-info">
+                        <span class="tx-icon {% if tx.type == 'Income' %}tx-inc{% else %}tx-exp{% endif %}">
+                            <i class="fas {% if tx.type == 'Income' %}fa-plus{% else %}fa-minus{% endif %}"></i>
+                        </span>
+                        <div>
+                            <h4>{{ tx.category }}</h4>
+                            <small>{{ tx.date.strftime('%b %d, %Y') }}</small>
+                        </div>
+                    </div>
+                    <span class="tx-amount {% if tx.type == 'Income' %}positive{% else %}negative{% endif %}">
+                        {% if tx.type == 'Income' %}+{% else %}-{% endif %}${{ "%.2f"|format(tx.amount) }}
+                    </span>
+                </li>
+                {% endfor %}
+            </ul>
+        {% else %}
+            <p class="no-data">No recent transactions.</p>
+        {% endif %}
+    </div>
+</div>
+{% endblock %}
